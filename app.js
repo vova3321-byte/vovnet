@@ -1,1 +1,124 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
+const firebaseConfig = {
+    /* ВСТАВЬ КОНФИГ */
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+let currentUser = null;
+let userData = { cards: 0, rubles: 0, owned: [], freeUntil: 0 };
+
+onAuthStateChanged(auth, (user) => {
+    currentUser = user;
+    if (user) {
+        loadUserData(user.uid);
+    } else {
+        document.getElementById('auth-area').innerHTML = '<a href="login.html">Войти</a>';
+    }
+});
+
+async function loadUserData(uid) {
+    const ref = doc(db, 'users', uid);
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+        userData = snap.data();
+    } else {
+        await setDoc(ref, { cards: 0, rubles: 0, owned: [], email: currentUser.email });
+    }
+    updateUI();
+}
+
+function isFreeActive() {
+    return userData.freeUntil && Date.now() < userData.freeUntil;
+}
+
+function updateUI() {
+    document.getElementById('cards').textContent = userData.cards || 0;
+    document.getElementById('rubles').textContent = userData.rubles || 0;
+    renderVersions();
+}
+
+async function renderVersions() {
+    const versionsRef = collection(db, 'versions');
+    const snap = await getDocs(versionsRef);
+    const versionsDiv = document.getElementById('versions');
+    versionsDiv.innerHTML = '';
+    const free = isFreeActive();
+
+    snap.forEach(docSnap => {
+        const v = docSnap.data();
+        const div = document.createElement('div');
+        div.className = 'version-card';
+        const priceText = free ? 'Бесплатно (по промокоду)' : `${v.price} карт`;
+        div.innerHTML = `
+            <h3>${v.name}</h3>
+            <p>Цена: ${priceText}</p>
+            <button class="buy-btn" data-id="${docSnap.id}" data-price="${v.price}">Купить</button>
+        `;
+        versionsDiv.appendChild(div);
+    });
+
+    document.querySelectorAll('.buy-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            const price = parseInt(btn.dataset.price);
+            if (isFreeActive()) {
+                userData.owned.push(id);
+                await updateDoc(doc(db, 'users', currentUser.uid), { owned: userData.owned });
+                updateUI();
+                alert('Покупка бесплатна по промокоду!');
+                return;
+            }
+            if (userData.cards >= price) {
+                userData.cards -= price;
+                userData.owned.push(id);
+                await updateDoc(doc(db, 'users', currentUser.uid), { cards: userData.cards, owned: userData.owned });
+                updateUI();
+                alert('Покупка успешна!');
+            } else {
+                alert('Недостаточно карт');
+            }
+        });
+    });
+}
+
+document.getElementById('applyPromo').addEventListener('click', async () => {
+    const code = document.getElementById('promoInput').value.trim().toUpperCase();
+    if (!code) return;
+
+    if (code === 'VOVNET1233') {
+        if (userData.freeUntil && Date.now() < userData.freeUntil) {
+            alert('Бесплатный период уже активен!');
+            return;
+        }
+        const freeUntil = Date.now() + 21 * 24 * 60 * 60 * 1000; // 21 день
+        userData.freeUntil = freeUntil;
+        await updateDoc(doc(db, 'users', currentUser.uid), { freeUntil });
+        updateUI();
+        alert('Промокод активирован! 3 недели бесплатного доступа ко всем версиям!');
+        return;
+    }
+
+    const promoRef = doc(db, 'promocodes', code);
+    const snap = await getDoc(promoRef);
+    if (!snap.exists()) {
+        alert('Промокод не найден');
+        return;
+    }
+    const promo = snap.data();
+    if (promo.used) {
+        alert('Промокод уже использован');
+        return;
+    }
+    userData.cards += promo.rewardCards || 0;
+    userData.rubles += promo.rewardRubles || 0;
+    await updateDoc(doc(db, 'users', currentUser.uid), { cards: userData.cards, rubles: userData.rubles });
+    await updateDoc(promoRef, { used: true });
+    updateUI();
+    alert(`Промокод активирован! +${promo.rewardCards} карт, +${promo.rewardRubles} руб.`);
+});
