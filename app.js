@@ -19,12 +19,16 @@ const auth = getAuth(app);
 let currentUser = null;
 let userData = { cards: 0, rubles: 0, owned: [], freeUntil: 0 };
 
+renderVersions();
+
 onAuthStateChanged(auth, (user) => {
     currentUser = user;
     if (user) {
         loadUserData(user.uid);
     } else {
         document.getElementById('auth-area').innerHTML = '<a href="login.html">Войти</a> | <a href="admin.html">Админ-панель</a>';
+        document.getElementById('cards').textContent = '0';
+        document.getElementById('rubles').textContent = '0';
     }
 });
 
@@ -54,7 +58,6 @@ async function renderVersions() {
     const snap = await getDocs(versionsRef);
     const versionsDiv = document.getElementById('versions');
     versionsDiv.innerHTML = '';
-    const free = isFreeActive();
 
     snap.forEach(docSnap => {
         const v = docSnap.data();
@@ -63,7 +66,7 @@ async function renderVersions() {
 
         let price = v.price || 0;
         let priceText;
-        if (free) {
+        if (currentUser && isFreeActive()) {
             priceText = 'Бесплатно (по промокоду)';
         } else {
             if (v.type === 'global') {
@@ -85,8 +88,14 @@ async function renderVersions() {
 
     document.querySelectorAll('.buy-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
+            if (!currentUser) {
+                alert('Войдите в аккаунт, чтобы купить!');
+                return;
+            }
+
             const id = btn.dataset.id;
             const price = parseInt(btn.dataset.price);
+
             if (isFreeActive()) {
                 userData.owned.push(id);
                 await updateDoc(doc(db, 'users', currentUser.uid), { owned: userData.owned });
@@ -94,6 +103,7 @@ async function renderVersions() {
                 alert('Покупка бесплатна по промокоду!');
                 return;
             }
+
             if (userData.cards >= price) {
                 userData.cards -= price;
                 userData.owned.push(id);
@@ -108,6 +118,11 @@ async function renderVersions() {
 }
 
 document.getElementById('applyPromo').addEventListener('click', async () => {
+    if (!currentUser) {
+        alert('Войдите в аккаунт, чтобы активировать промокод!');
+        return;
+    }
+
     const code = document.getElementById('promoInput').value.trim().toUpperCase();
     if (!code) return;
 
