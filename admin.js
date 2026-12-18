@@ -8,7 +8,7 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 
 // Email админа — замени на свой!
-const ADMIN_EMAIL = "твой-email@example.com";
+const ADMIN_EMAIL = "vovabelakov000@gmail.com";
 
 onAuthStateChanged(auth, (user) => {
     if (!user || user.email !== ADMIN_EMAIL) {
