@@ -3,7 +3,15 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs } fro
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 const firebaseConfig = {
-    /* ВСТАВЬ КОНФИГ */
+    const firebaseConfig = {
+  apiKey: "AIzaSyBFw7z7AiUBPkxHrDAaNmiUXDqpoQPxec",
+  authDomain: "vovnet-e0369.firebaseapp.com",
+  projectId: "vovnet-e0369",
+  storageBucket: "vovnet-e0369.firebasestorage.app",
+  messagingSenderId: "16085557034",
+  appId: "1:16085557034:web:7464337901c8caaa750853",
+  measurementId: "G-8EKHYLLV2S"
+};
 };
 
 const app = initializeApp(firebaseConfig);
