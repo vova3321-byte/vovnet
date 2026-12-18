@@ -1,1 +1,27 @@
-
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VOVNET — магазин читов</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <h1>VOVNET</h1>
+        <div id="auth-area">
+            <a href="login.html">Войти</a> | <a href="admin.html">Админ-панель</a>
+        </div>
+        <div id="balance">Карты: <span id="cards">0</span> | Рубли: <span id="rubles">0</span></div>
+        <div id="shop">
+            <h2>Версии NeonCheat</h2>
+            <div id="versions"></div>
+        </div>
+        <div id="promo">
+            <input id="promoInput" placeholder="Промокод">
+            <button id="applyPromo">Применить</button>
+        </div>
+    </div>
+    <script type="module" src="app.js"></script>
+</body>
+</html>
