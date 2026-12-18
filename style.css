@@ -1,10 +1,18 @@
-body { background: #0a0a1a; color: white; font-family: Arial, sans-serif; padding: 20px; }
-h1 { color: gold; }
-#versions { display: flex; flex-wrap: wrap; gap: 15px; }
-.version-card { background: #1a1a2e; border-radius: 12px; padding: 15px; width: 200px; }
-.version-card h3 { margin: 0 0 10px; }
-.buy-btn { background: #2a2a4a; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #0a0a1a; color: white; font-family: Arial, sans-serif; padding: 30px; font-size: 18px; }
+h1 { color: gold; font-size: 36px; margin-bottom: 20px; }
+h2 { font-size: 26px; margin: 20px 0; }
+#auth-area { margin-bottom: 20px; font-size: 18px; }
+#auth-area a { color: #88ccff; margin-right: 15px; }
+#balance { font-size: 24px; margin-bottom: 25px; }
+#versions { display: flex; flex-wrap: wrap; gap: 20px; }
+.version-card { background: #1a1a2e; border-radius: 16px; padding: 20px; width: 260px; font-size: 18px; }
+.version-card h3 { margin: 0 0 12px; font-size: 22px; }
+.buy-btn { background: #2a2a4a; color: white; border: none; padding: 12px 20px; border-radius: 10px; cursor: pointer; font-size: 16px; }
 .buy-btn:hover { background: #3a3a6a; }
-#promo { margin-top: 20px; }
-#promo input { padding: 8px; border-radius: 8px; border: none; }
-#promo button { padding: 8px 16px; border-radius: 8px; border: none; background: #2a2a4a; color: white; cursor: pointer; }
+#promo { margin-top: 30px; }
+#promo input { padding: 12px; border-radius: 10px; border: none; font-size: 16px; margin-right: 10px; }
+#promo button { padding: 12px 20px; border-radius: 10px; border: none; background: #2a2a4a; color: white; cursor: pointer; font-size: 16px; }
+#auth-form { display: flex; flex-direction: column; gap: 15px; max-width: 350px; margin: 0 auto; }
+#auth-form input { padding: 14px; border-radius: 10px; border: none; font-size: 18px; }
+#auth-form button { padding: 14px; border-radius: 10px; border: none; background: #2a2a4a; color: white; cursor: pointer; font-size: 18px; }
