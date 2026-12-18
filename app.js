@@ -3,7 +3,6 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs } fro
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 const firebaseConfig = {
-    const firebaseConfig = {
   apiKey: "AIzaSyBFw7z7AiUBPkxHrDAaNmiUXDqpoQPxec",
   authDomain: "vovnet-e0369.firebaseapp.com",
   projectId: "vovnet-e0369",
@@ -11,7 +10,6 @@ const firebaseConfig = {
   messagingSenderId: "16085557034",
   appId: "1:16085557034:web:7464337901c8caaa750853",
   measurementId: "G-8EKHYLLV2S"
-};
 };
 
 const app = initializeApp(firebaseConfig);
@@ -26,7 +24,7 @@ onAuthStateChanged(auth, (user) => {
     if (user) {
         loadUserData(user.uid);
     } else {
-        document.getElementById('auth-area').innerHTML = '<a href="login.html">Войти</a>';
+        document.getElementById('auth-area').innerHTML = '<a href="login.html">Войти</a> | <a href="admin.html">Админ-панель</a>';
     }
 });
 
@@ -62,11 +60,25 @@ async function renderVersions() {
         const v = docSnap.data();
         const div = document.createElement('div');
         div.className = 'version-card';
-        const priceText = free ? 'Бесплатно (по промокоду)' : `${v.price} карт`;
+
+        let price = v.price || 0;
+        let priceText;
+        if (free) {
+            priceText = 'Бесплатно (по промокоду)';
+        } else {
+            if (v.type === 'global') {
+                priceText = `${price} карт (глобальное обновление)`;
+            } else if (v.type === 'regular') {
+                priceText = `${price} карт`;
+            } else {
+                priceText = price === 0 ? 'Бесплатно' : `${price} карт`;
+            }
+        }
+
         div.innerHTML = `
             <h3>${v.name}</h3>
             <p>Цена: ${priceText}</p>
-            <button class="buy-btn" data-id="${docSnap.id}" data-price="${v.price}">Купить</button>
+            <button class="buy-btn" data-id="${docSnap.id}" data-price="${price}">Купить</button>
         `;
         versionsDiv.appendChild(div);
     });
@@ -104,7 +116,7 @@ document.getElementById('applyPromo').addEventListener('click', async () => {
             alert('Бесплатный период уже активен!');
             return;
         }
-        const freeUntil = Date.now() + 21 * 24 * 60 * 60 * 1000; // 21 день
+        const freeUntil = Date.now() + 21 * 24 * 60 * 60 * 1000;
         userData.freeUntil = freeUntil;
         await updateDoc(doc(db, 'users', currentUser.uid), { freeUntil });
         updateUI();
