@@ -3,7 +3,7 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs } fro
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBFw7z7AiUBPkxHrDAaNmiUXDqpoQPxec",
+  apiKey: "AIzaSyBFW7Yz7AIuBPKxHrDAaNmIuXDqpoQPxec",
   authDomain: "vovnet-e0369.firebaseapp.com",
   projectId: "vovnet-e0369",
   storageBucket: "vovnet-e0369.firebasestorage.app",
