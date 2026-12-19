@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBFW7Yz7AIuBPKxHrDAaNmIuXDqpoQPxec",
@@ -15,7 +15,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
 document.getElementById('loginBtn').addEventListener('click', async () => {
-    const email = document.getElementById('email').value;
+    const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
     try {
         await signInWithEmailAndPassword(auth, email, password);
@@ -26,12 +26,27 @@ document.getElementById('loginBtn').addEventListener('click', async () => {
 });
 
 document.getElementById('registerBtn').addEventListener('click', async () => {
-    const email = document.getElementById('email').value;
+    const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
     try {
         await createUserWithEmailAndPassword(auth, email, password);
         window.location.href = 'index.html';
     } catch (e) {
         alert(e.message);
+    }
+});
+
+document.getElementById('resetBtn').addEventListener('click', async () => {
+    const email = document.getElementById('email').value.trim();
+    if (!email) {
+        alert('Введите email, на который зарегистрирован аккаунт.');
+        return;
+    }
+
+    try {
+        await sendPasswordResetEmail(auth, email);
+        alert('Письмо с инструкцией по сбросу пароля отправлено на ' + email + '. Проверьте почту!');
+    } catch (e) {
+        alert('Ошибка: ' + e.message);
     }
 });
