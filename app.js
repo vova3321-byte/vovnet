@@ -17,7 +17,7 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 
 let currentUser = null;
-let userData = { cards: 0, rubles: 0, owned: [], freeUntil: 0 };
+let userData = { cards: 0, rubles: 0, owned: [], freeUntil: 0, isPremium: false };
 
 renderVersions();
 
@@ -37,8 +37,9 @@ async function loadUserData(uid) {
     const snap = await getDoc(ref);
     if (snap.exists()) {
         userData = snap.data();
+        if (userData.isPremium === undefined) userData.isPremium = false;
     } else {
-        await setDoc(ref, { cards: 0, rubles: 0, owned: [], email: currentUser.email });
+        await setDoc(ref, { cards: 0, rubles: 0, owned: [], email: currentUser.email, isPremium: false });
     }
     updateUI();
 }
@@ -50,6 +51,13 @@ function isFreeActive() {
 function updateUI() {
     document.getElementById('cards').textContent = userData.cards || 0;
     document.getElementById('rubles').textContent = userData.rubles || 0;
+
+    // Показываем статус премиума
+    const premiumEl = document.getElementById('premium-status');
+    if (premiumEl) {
+        premiumEl.textContent = userData.isPremium ? '⭐ PREMIUM' : '';
+    }
+
     renderVersions();
 }
 
@@ -64,6 +72,16 @@ async function renderVersions() {
         const id = docSnap.id;
         const div = document.createElement('div');
         div.className = 'version-card';
+
+        // Проверка на премиум-релиз
+        if (v.premiumOnly && (!currentUser || !userData.isPremium)) {
+            div.innerHTML = `
+                <h3>${v.name}</h3>
+                <p>⭐ Только для премиум</p>
+            `;
+            versionsDiv.appendChild(div);
+            return;
+        }
 
         const priceCards = v.price || 0;
         const priceRub = v.priceRubles || 0;
@@ -125,7 +143,6 @@ async function renderVersions() {
                 return;
             }
 
-            // Собираем доступные способы
             const canCards = priceCards > 0 && userData.cards >= priceCards;
             const canRub = priceRub > 0 && userData.rubles >= priceRub;
 
@@ -134,7 +151,6 @@ async function renderVersions() {
                 return;
             }
 
-            // Если доступны оба — выбор
             if (canCards && canRub) {
                 const choice = confirm(`Купить за ${priceCards} карт? (Отмена — за ${priceRub} руб)`);
                 if (choice) {
@@ -153,7 +169,6 @@ async function renderVersions() {
                 return;
             }
 
-            // Только один вариант
             if (canCards) {
                 userData.cards -= priceCards;
                 userData.owned.push(id);
@@ -190,6 +205,19 @@ document.getElementById('applyPromo').addEventListener('click', async () => {
 
     const code = document.getElementById('promoInput').value.trim().toUpperCase();
     if (!code) return;
+
+    // Промокод на премиум
+    if (code === 'VOVNETPREMIUM') {
+        if (userData.isPremium) {
+            alert('Премиум уже активен!');
+            return;
+        }
+        userData.isPremium = true;
+        await updateDoc(doc(db, 'users', currentUser.uid), { isPremium: true });
+        updateUI();
+        alert('Премиум активирован! Теперь вам доступны все премиум-релизы.');
+        return;
+    }
 
     if (code === 'VOVNET1233') {
         if (userData.freeUntil && Date.now() < userData.freeUntil) {
