@@ -16,7 +16,7 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 
-const ADMIN_EMAIL = "vovabelakov000@gmail.com"; // ЗАМЕНИ НА СВОЙ EMAIL
+const ADMIN_EMAIL = "твой-email@example.com"; // ЗАМЕНИ НА СВОЙ EMAIL
 
 onAuthStateChanged(auth, (user) => {
     if (!user || user.email !== ADMIN_EMAIL) {
@@ -37,10 +37,10 @@ async function loadUsers() {
         div.innerHTML = `
             <p>${u.email || docSnap.id}</p>
             <p>Карты: ${u.cards || 0} | Рубли: ${u.rubles || 0}</p>
-            <input type="number" id="addCards_${docSnap.id}" placeholder="Добавить карт">
+            <input type="number" id="addCards_${docSnap.id}" placeholder="Добавить/отнять карты (например -10)">
             <button class="add-cards-btn" data-id="${docSnap.id}">Начислить карты</button>
             <br>
-            <input type="number" id="addRubles_${docSnap.id}" placeholder="Добавить рублей">
+            <input type="number" id="addRubles_${docSnap.id}" placeholder="Добавить/отнять рубли (например -10)">
             <button class="add-rubles-btn" data-id="${docSnap.id}">Начислить рубли</button>
         `;
         usersDiv.appendChild(div);
@@ -49,12 +49,15 @@ async function loadUsers() {
     document.querySelectorAll('.add-cards-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
             const id = btn.dataset.id;
-            const amount = parseInt(document.getElementById(`addCards_${id}`).value) || 0;
-            if (amount <= 0) return;
+            const amount = parseInt(document.getElementById(`addCards_${id}`).value);
+            if (isNaN(amount) || amount === 0) return;
+
             const userRef = doc(db, 'users', id);
             const userSnap = await getDoc(userRef);
             const current = userSnap.data().cards || 0;
-            await updateDoc(userRef, { cards: current + amount });
+            const newValue = Math.max(0, current + amount); // не уходим в минус
+
+            await updateDoc(userRef, { cards: newValue });
             loadUsers();
         });
     });
@@ -62,12 +65,15 @@ async function loadUsers() {
     document.querySelectorAll('.add-rubles-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
             const id = btn.dataset.id;
-            const amount = parseInt(document.getElementById(`addRubles_${id}`).value) || 0;
-            if (amount <= 0) return;
+            const amount = parseInt(document.getElementById(`addRubles_${id}`).value);
+            if (isNaN(amount) || amount === 0) return;
+
             const userRef = doc(db, 'users', id);
             const userSnap = await getDoc(userRef);
             const current = userSnap.data().rubles || 0;
-            await updateDoc(userRef, { rubles: current + amount });
+            const newValue = Math.max(0, current + amount); // не уходим в минус
+
+            await updateDoc(userRef, { rubles: newValue });
             loadUsers();
         });
     });
