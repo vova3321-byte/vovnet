@@ -61,6 +61,7 @@ async function renderVersions() {
 
     snap.forEach(docSnap => {
         const v = docSnap.data();
+        const id = docSnap.id;
         const div = document.createElement('div');
         div.className = 'version-card';
 
@@ -78,14 +79,25 @@ async function renderVersions() {
             }
         }
 
+        const owned = currentUser && userData.owned && userData.owned.includes(id);
+        const canDownload = owned || (currentUser && isFreeActive());
+
+        let buttonHtml;
+        if (canDownload) {
+            buttonHtml = `<button class="download-btn" data-url="${v.fileUrl || ''}">Скачать</button>`;
+        } else {
+            buttonHtml = `<button class="buy-btn" data-id="${id}" data-price="${price}">Купить</button>`;
+        }
+
         div.innerHTML = `
             <h3>${v.name}</h3>
             <p>Цена: ${priceText}</p>
-            <button class="buy-btn" data-id="${docSnap.id}" data-price="${price}">Купить</button>
+            ${buttonHtml}
         `;
         versionsDiv.appendChild(div);
     });
 
+    // Обработчики покупки
     document.querySelectorAll('.buy-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
             if (!currentUser) {
@@ -112,6 +124,18 @@ async function renderVersions() {
                 alert('Покупка успешна!');
             } else {
                 alert('Недостаточно карт');
+            }
+        });
+    });
+
+    // Обработчики скачивания
+    document.querySelectorAll('.download-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const url = btn.dataset.url;
+            if (url) {
+                window.open(url, '_blank');
+            } else {
+                alert('Ссылка на файл не настроена');
             }
         });
     });
