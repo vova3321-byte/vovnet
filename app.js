@@ -117,7 +117,6 @@ async function renderVersions() {
                 return;
             }
 
-            // Если версия бесплатна
             if (priceCards === 0 && priceRub === 0) {
                 userData.owned.push(id);
                 await updateDoc(doc(db, 'users', currentUser.uid), { owned: userData.owned });
@@ -126,41 +125,42 @@ async function renderVersions() {
                 return;
             }
 
-            // Выбор валюты
-            let useCards = false;
-            let useRub = false;
+            // Собираем доступные способы
+            const canCards = priceCards > 0 && userData.cards >= priceCards;
+            const canRub = priceRub > 0 && userData.rubles >= priceRub;
 
-            if (priceCards > 0 && userData.cards >= priceCards) {
-                useCards = true;
-            }
-            if (priceRub > 0 && userData.rubles >= priceRub) {
-                useRub = true;
-            }
-
-            if (!useCards && !useRub) {
+            if (!canCards && !canRub) {
                 alert('Недостаточно ни карт, ни рублей');
                 return;
             }
 
-            // Если доступны оба варианта — спрашиваем
-            if (useCards && useRub) {
-                const choice = confirm(`У вас есть и карты, и рубли. Купить за ${priceCards} карт? (Отмена — за ${priceRub} руб)`);
+            // Если доступны оба — выбор
+            if (canCards && canRub) {
+                const choice = confirm(`Купить за ${priceCards} карт? (Отмена — за ${priceRub} руб)`);
                 if (choice) {
-                    useCards = true;
-                    useRub = false;
+                    userData.cards -= priceCards;
                 } else {
-                    useCards = false;
-                    useRub = true;
+                    userData.rubles -= priceRub;
                 }
+                userData.owned.push(id);
+                await updateDoc(doc(db, 'users', currentUser.uid), {
+                    cards: userData.cards,
+                    rubles: userData.rubles,
+                    owned: userData.owned
+                });
+                updateUI();
+                alert('Покупка успешна!');
+                return;
             }
 
-            if (useCards) {
+            // Только один вариант
+            if (canCards) {
                 userData.cards -= priceCards;
                 userData.owned.push(id);
                 await updateDoc(doc(db, 'users', currentUser.uid), { cards: userData.cards, owned: userData.owned });
                 updateUI();
                 alert('Покупка за карты успешна!');
-            } else if (useRub) {
+            } else if (canRub) {
                 userData.rubles -= priceRub;
                 userData.owned.push(id);
                 await updateDoc(doc(db, 'users', currentUser.uid), { rubles: userData.rubles, owned: userData.owned });
