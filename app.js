@@ -16,8 +16,19 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 
+// Список промокодов на +1 карту
+const ONE_CARD_PROMOS = [
+    "VOVNETHOVERADMIN",
+    "VOVNET1742947",
+    "VOVNET826492",
+    "VOVNETADMIN",
+    "VOVNETHUI",
+    "VOVNETOBNOVLENIE",
+    "VOVNETPLAY1243"
+];
+
 let currentUser = null;
-let userData = { cards: 0, rubles: 0, owned: [], freeUntil: 0, isPremium: false };
+let userData = { cards: 0, rubles: 0, owned: [], freeUntil: 0, isPremium: false, usedPromos: [] };
 
 renderVersions();
 
@@ -38,8 +49,9 @@ async function loadUserData(uid) {
     if (snap.exists()) {
         userData = snap.data();
         if (userData.isPremium === undefined) userData.isPremium = false;
+        if (!userData.usedPromos) userData.usedPromos = [];
     } else {
-        await setDoc(ref, { cards: 0, rubles: 0, owned: [], email: currentUser.email, isPremium: false });
+        await setDoc(ref, { cards: 0, rubles: 0, owned: [], email: currentUser.email, isPremium: false, usedPromos: [] });
     }
     updateUI();
 }
@@ -52,7 +64,6 @@ function updateUI() {
     document.getElementById('cards').textContent = userData.cards || 0;
     document.getElementById('rubles').textContent = userData.rubles || 0;
 
-    // Показываем статус премиума
     const premiumEl = document.getElementById('premium-status');
     if (premiumEl) {
         premiumEl.textContent = userData.isPremium ? '⭐ PREMIUM' : '';
@@ -73,7 +84,6 @@ async function renderVersions() {
         const div = document.createElement('div');
         div.className = 'version-card';
 
-        // Проверка на премиум-релиз
         if (v.premiumOnly && (!currentUser || !userData.isPremium)) {
             div.innerHTML = `
                 <h3>${v.name}</h3>
@@ -206,7 +216,7 @@ document.getElementById('applyPromo').addEventListener('click', async () => {
     const code = document.getElementById('promoInput').value.trim().toUpperCase();
     if (!code) return;
 
-    // Промокод на премиум
+    // --- Промокод на премиум ---
     if (code === 'VOVNETPREMIUM') {
         if (userData.isPremium) {
             alert('Премиум уже активен!');
@@ -219,6 +229,7 @@ document.getElementById('applyPromo').addEventListener('click', async () => {
         return;
     }
 
+    // --- Промокод на 3 недели бесплатно ---
     if (code === 'VOVNET1233') {
         if (userData.freeUntil && Date.now() < userData.freeUntil) {
             alert('Бесплатный период уже активен!');
@@ -232,6 +243,25 @@ document.getElementById('applyPromo').addEventListener('click', async () => {
         return;
     }
 
+    // --- Промокоды на +1 карту ---
+    if (ONE_CARD_PROMOS.includes(code)) {
+        if (userData.usedPromos && userData.usedPromos.includes(code)) {
+            alert('Этот промокод уже использован!');
+            return;
+        }
+        userData.cards += 1;
+        if (!userData.usedPromos) userData.usedPromos = [];
+        userData.usedPromos.push(code);
+        await updateDoc(doc(db, 'users', currentUser.uid), {
+            cards: userData.cards,
+            usedPromos: userData.usedPromos
+        });
+        updateUI();
+        alert(`Промокод ${code} активирован! +1 карта.`);
+        return;
+    }
+
+    // --- Обычные промокоды из Firestore ---
     const promoRef = doc(db, 'promocodes', code);
     const snap = await getDoc(promoRef);
     if (!snap.exists()) {
