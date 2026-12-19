@@ -65,21 +65,19 @@ async function renderVersions() {
         const div = document.createElement('div');
         div.className = 'version-card';
 
-        // Цена в рублях (если указана) или картах
-        let priceRub = v.priceRubles || 0;
-        let priceCards = v.price || 0;
+        const priceCards = v.price || 0;
+        const priceRub = v.priceRubles || 0;
 
         let priceText;
         if (currentUser && isFreeActive()) {
             priceText = 'Бесплатно (по промокоду)';
+        } else if (priceCards === 0 && priceRub === 0) {
+            priceText = 'Бесплатно';
         } else {
-            if (priceRub > 0) {
-                priceText = `${priceRub} руб`;
-            } else if (priceCards > 0) {
-                priceText = `${priceCards} карт`;
-            } else {
-                priceText = 'Бесплатно';
-            }
+            const parts = [];
+            if (priceCards > 0) parts.push(`${priceCards} карт`);
+            if (priceRub > 0) parts.push(`${priceRub} руб`);
+            priceText = parts.join(' или ');
         }
 
         const owned = currentUser && userData.owned && userData.owned.includes(id);
@@ -89,7 +87,7 @@ async function renderVersions() {
         if (canDownload) {
             buttonHtml = `<button class="download-btn" data-url="${v.fileUrl || ''}">Скачать</button>`;
         } else {
-            buttonHtml = `<button class="buy-btn" data-id="${id}" data-price-rub="${priceRub}" data-price-cards="${priceCards}">Купить</button>`;
+            buttonHtml = `<button class="buy-btn" data-id="${id}" data-price-cards="${priceCards}" data-price-rub="${priceRub}">Купить</button>`;
         }
 
         div.innerHTML = `
@@ -108,8 +106,8 @@ async function renderVersions() {
             }
 
             const id = btn.dataset.id;
-            const priceRub = parseInt(btn.dataset.priceRub) || 0;
             const priceCards = parseInt(btn.dataset.priceCards) || 0;
+            const priceRub = parseInt(btn.dataset.priceRub) || 0;
 
             if (isFreeActive()) {
                 userData.owned.push(id);
@@ -119,45 +117,56 @@ async function renderVersions() {
                 return;
             }
 
-            // Покупка за рубли
-            if (priceRub > 0) {
-                if (userData.rubles >= priceRub) {
-                    userData.rubles -= priceRub;
-                    userData.owned.push(id);
-                    await updateDoc(doc(db, 'users', currentUser.uid), {
-                        rubles: userData.rubles,
-                        owned: userData.owned
-                    });
-                    updateUI();
-                    alert('Покупка успешна!');
-                } else {
-                    alert('Недостаточно рублей');
-                }
+            // Если версия бесплатна
+            if (priceCards === 0 && priceRub === 0) {
+                userData.owned.push(id);
+                await updateDoc(doc(db, 'users', currentUser.uid), { owned: userData.owned });
+                updateUI();
+                alert('Версия бесплатна и добавлена в покупки!');
                 return;
             }
 
-            // Покупка за карты
-            if (priceCards > 0) {
-                if (userData.cards >= priceCards) {
-                    userData.cards -= priceCards;
-                    userData.owned.push(id);
-                    await updateDoc(doc(db, 'users', currentUser.uid), {
-                        cards: userData.cards,
-                        owned: userData.owned
-                    });
-                    updateUI();
-                    alert('Покупка успешна!');
-                } else {
-                    alert('Недостаточно карт');
-                }
+            // Выбор валюты
+            let useCards = false;
+            let useRub = false;
+
+            if (priceCards > 0 && userData.cards >= priceCards) {
+                useCards = true;
+            }
+            if (priceRub > 0 && userData.rubles >= priceRub) {
+                useRub = true;
+            }
+
+            if (!useCards && !useRub) {
+                alert('Недостаточно ни карт, ни рублей');
                 return;
             }
 
-            // Бесплатная версия
-            userData.owned.push(id);
-            await updateDoc(doc(db, 'users', currentUser.uid), { owned: userData.owned });
-            updateUI();
-            alert('Версия бесплатна и добавлена в ваши покупки!');
+            // Если доступны оба варианта — спрашиваем
+            if (useCards && useRub) {
+                const choice = confirm(`У вас есть и карты, и рубли. Купить за ${priceCards} карт? (Отмена — за ${priceRub} руб)`);
+                if (choice) {
+                    useCards = true;
+                    useRub = false;
+                } else {
+                    useCards = false;
+                    useRub = true;
+                }
+            }
+
+            if (useCards) {
+                userData.cards -= priceCards;
+                userData.owned.push(id);
+                await updateDoc(doc(db, 'users', currentUser.uid), { cards: userData.cards, owned: userData.owned });
+                updateUI();
+                alert('Покупка за карты успешна!');
+            } else if (useRub) {
+                userData.rubles -= priceRub;
+                userData.owned.push(id);
+                await updateDoc(doc(db, 'users', currentUser.uid), { rubles: userData.rubles, owned: userData.owned });
+                updateUI();
+                alert('Покупка за рубли успешна!');
+            }
         });
     });
 
@@ -208,10 +217,7 @@ document.getElementById('applyPromo').addEventListener('click', async () => {
     }
     userData.cards += promo.rewardCards || 0;
     userData.rubles += promo.rewardRubles || 0;
-    await updateDoc(doc(db, 'users', currentUser.uid), {
-        cards: userData.cards,
-        rubles: userData.rubles
-    });
+    await updateDoc(doc(db, 'users', currentUser.uid), { cards: userData.cards, rubles: userData.rubles });
     await updateDoc(promoRef, { used: true });
     updateUI();
     alert(`Промокод активирован! +${promo.rewardCards} карт, +${promo.rewardRubles} руб.`);
