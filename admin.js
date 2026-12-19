@@ -16,7 +16,7 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 
-const ADMIN_EMAIL = "vovabelakov000@gmail.com"; // ЗАМЕНИ НА СВОЙ EMAIL
+const ADMIN_EMAIL = "твой-email@example.com"; // ЗАМЕНИ НА СВОЙ EMAIL
 
 onAuthStateChanged(auth, (user) => {
     if (!user || user.email !== ADMIN_EMAIL) {
