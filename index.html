@@ -15,10 +15,31 @@
         </div>
         <div id="balance">Карты: <span id="cards">0</span> | Рубли: <span id="rubles">0</span></div>
         <div id="premium-status" style="color: gold; font-weight: bold; margin-bottom: 15px;"></div>
-        <div id="shop">
+
+        <!-- Вкладки -->
+        <div class="tabs">
+            <button id="tabShop" class="tab active">🛒 Магазин</button>
+            <button id="tabCases" class="tab">🎁 Кейсы</button>
+        </div>
+
+        <!-- Магазин -->
+        <div id="shop" class="section active">
             <h2>Версии NeonCheat</h2>
             <div id="versions"></div>
         </div>
+
+        <!-- Кейсы -->
+        <div id="cases" class="section">
+            <h2>Кейсы</h2>
+            <div id="cases-list"></div>
+        </div>
+
+        <!-- Ежедневная награда -->
+        <div id="daily">
+            <button id="dailyBtn">🎁 Забрать ежедневную награду</button>
+            <span id="dailyTimer" style="margin-left: 10px; color: #aaa;"></span>
+        </div>
+
         <div id="promo">
             <input id="promoInput" placeholder="Промокод">
             <button id="applyPromo">Применить</button>
