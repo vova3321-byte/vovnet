@@ -26,7 +26,6 @@ const ONE_CARD_PROMOS = [
     "VOVNETPLAY1243"
 ];
 
-// Кейсы (захардкожены)
 const CASES = [
     { id: "bronze", name: "Бронза", price: 20, type: "rubles", min: 10, max: 35 },
     { id: "silver", name: "Серебро", price: 60, type: "mixed", cardMin: 1, cardMax: 2, rubMin: 40, rubMax: 90 },
@@ -34,7 +33,7 @@ const CASES = [
 ];
 
 let currentUser = null;
-let userData = { cards: 0, rubles: 0, owned: [], freeUntil: 0, isPremium: false, usedPromos: [], lastDailyReward: 0 };
+let userData = { cards: 0, rubles: 0, owned: [], freeUntil: 0, isPremium: false, usedPromos: [], lastDailyReward: 0, dailyStreak: 0 };
 
 renderVersions();
 renderCases();
@@ -58,8 +57,9 @@ async function loadUserData(uid) {
         if (userData.isPremium === undefined) userData.isPremium = false;
         if (!userData.usedPromos) userData.usedPromos = [];
         if (userData.lastDailyReward === undefined) userData.lastDailyReward = 0;
+        if (userData.dailyStreak === undefined) userData.dailyStreak = 0;
     } else {
-        await setDoc(ref, { cards: 0, rubles: 0, owned: [], email: currentUser.email, isPremium: false, usedPromos: [], lastDailyReward: 0 });
+        await setDoc(ref, { cards: 0, rubles: 0, owned: [], email: currentUser.email, isPremium: false, usedPromos: [], lastDailyReward: 0, dailyStreak: 0 });
     }
     updateUI();
 }
@@ -270,7 +270,6 @@ function renderCases() {
                 return;
             }
 
-            // Списываем рубли
             userData.rubles -= c.price;
 
             let rewardText = '';
@@ -310,30 +309,36 @@ document.getElementById('dailyBtn').addEventListener('click', async () => {
 
     const now = Date.now();
     const last = userData.lastDailyReward || 0;
-    if (now - last < 24 * 60 * 60 * 1000) {
+    const cooldown = 24 * 60 * 60 * 1000;
+
+    if (now - last < cooldown) {
         alert('Награда уже получена! Приходите через 24 часа.');
         return;
     }
 
-    // Рандом: либо 5 рублей, либо 1 карта
-    const isCard = Math.random() < 0.3; // 30% на карту
-    if (isCard) {
-        userData.cards += 1;
-        await updateDoc(doc(db, 'users', currentUser.uid), {
-            cards: userData.cards,
-            lastDailyReward: now
-        });
-        alert('Ежедневная награда: +1 карта!');
-    } else {
-        userData.rubles += 5;
-        await updateDoc(doc(db, 'users', currentUser.uid), {
-            rubles: userData.rubles,
-            lastDailyReward: now
-        });
-        alert('Ежедневная награда: +5 рублей!');
+    const twoDays = 48 * 60 * 60 * 1000;
+    if (last > 0 && now - last > twoDays) {
+        userData.dailyStreak = 0;
     }
 
-    userData.lastDailyReward = now;
+    userData.dailyStreak = (userData.dailyStreak || 0) + 1;
+    userData.rubles += 5;
+    let rewardText = '+5 рублей';
+
+    if (userData.dailyStreak % 10 === 0) {
+        const cards = Math.floor(Math.random() * 3) + 1;
+        userData.cards += cards;
+        rewardText += ` и +${cards} карт (юбилей 10 дней!)`;
+    }
+
+    await updateDoc(doc(db, 'users', currentUser.uid), {
+        rubles: userData.rubles,
+        cards: userData.cards,
+        lastDailyReward: now,
+        dailyStreak: userData.dailyStreak
+    });
+
+    alert(`Ежедневная награда: ${rewardText}`);
     updateUI();
 });
 
@@ -407,7 +412,6 @@ document.getElementById('applyPromo').addEventListener('click', async () => {
     alert(`Промокод активирован! +${promo.rewardCards} карт, +${promo.rewardRubles} руб.`);
 });
 
-// Переключение вкладок
 document.getElementById('tabShop').addEventListener('click', () => {
     document.getElementById('shop').classList.add('active');
     document.getElementById('cases').classList.remove('active');
