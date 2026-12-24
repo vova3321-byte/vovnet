@@ -26,10 +26,18 @@ const ONE_CARD_PROMOS = [
     "VOVNETPLAY1243"
 ];
 
+// Кейсы (захардкожены)
+const CASES = [
+    { id: "bronze", name: "Бронза", price: 20, type: "rubles", min: 10, max: 35 },
+    { id: "silver", name: "Серебро", price: 60, type: "mixed", cardMin: 1, cardMax: 2, rubMin: 40, rubMax: 90 },
+    { id: "gold", name: "Золото", price: 130, type: "mixed", cardMin: 1, cardMax: 3, rubMin: 90, rubMax: 180 }
+];
+
 let currentUser = null;
-let userData = { cards: 0, rubles: 0, owned: [], freeUntil: 0, isPremium: false, usedPromos: [] };
+let userData = { cards: 0, rubles: 0, owned: [], freeUntil: 0, isPremium: false, usedPromos: [], lastDailyReward: 0 };
 
 renderVersions();
+renderCases();
 
 onAuthStateChanged(auth, (user) => {
     currentUser = user;
@@ -49,8 +57,9 @@ async function loadUserData(uid) {
         userData = snap.data();
         if (userData.isPremium === undefined) userData.isPremium = false;
         if (!userData.usedPromos) userData.usedPromos = [];
+        if (userData.lastDailyReward === undefined) userData.lastDailyReward = 0;
     } else {
-        await setDoc(ref, { cards: 0, rubles: 0, owned: [], email: currentUser.email, isPremium: false, usedPromos: [] });
+        await setDoc(ref, { cards: 0, rubles: 0, owned: [], email: currentUser.email, isPremium: false, usedPromos: [], lastDailyReward: 0 });
     }
     updateUI();
 }
@@ -69,6 +78,29 @@ function updateUI() {
     }
 
     renderVersions();
+    renderCases();
+    updateDailyButton();
+}
+
+function updateDailyButton() {
+    const btn = document.getElementById('dailyBtn');
+    const timer = document.getElementById('dailyTimer');
+    if (!btn || !timer) return;
+
+    const now = Date.now();
+    const last = userData.lastDailyReward || 0;
+    const cooldown = 24 * 60 * 60 * 1000;
+
+    if (now - last < cooldown) {
+        const left = cooldown - (now - last);
+        const hours = Math.floor(left / (1000 * 60 * 60));
+        const mins = Math.floor((left % (1000 * 60 * 60)) / (1000 * 60));
+        btn.disabled = true;
+        timer.textContent = `Доступно через ${hours} ч ${mins} мин`;
+    } else {
+        btn.disabled = false;
+        timer.textContent = '';
+    }
 }
 
 async function renderVersions() {
@@ -83,7 +115,6 @@ async function renderVersions() {
         const div = document.createElement('div');
         div.className = 'version-card';
 
-        // Проверка на премиум-релиз
         if (v.premiumOnly && (!currentUser || !userData.isPremium)) {
             div.innerHTML = `
                 <h3>${v.name}</h3>
@@ -207,6 +238,105 @@ async function renderVersions() {
     });
 }
 
+function renderCases() {
+    const container = document.getElementById('cases-list');
+    if (!container) return;
+    container.innerHTML = '';
+
+    CASES.forEach(c => {
+        const div = document.createElement('div');
+        div.className = 'version-card';
+        div.innerHTML = `
+            <h3>${c.name}</h3>
+            <p>Цена: ${c.price} руб</p>
+            <button class="buy-btn open-case-btn" data-case-id="${c.id}">Открыть</button>
+        `;
+        container.appendChild(div);
+    });
+
+    document.querySelectorAll('.open-case-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            if (!currentUser) {
+                alert('Войдите в аккаунт, чтобы открыть кейс!');
+                return;
+            }
+
+            const caseId = btn.dataset.caseId;
+            const c = CASES.find(x => x.id === caseId);
+            if (!c) return;
+
+            if (userData.rubles < c.price) {
+                alert('Недостаточно рублей!');
+                return;
+            }
+
+            // Списываем рубли
+            userData.rubles -= c.price;
+
+            let rewardText = '';
+            if (c.type === 'rubles') {
+                const amount = Math.floor(Math.random() * (c.max - c.min + 1)) + c.min;
+                userData.rubles += amount;
+                rewardText = `+${amount} рублей`;
+            } else if (c.type === 'mixed') {
+                const isCards = Math.random() < 0.5;
+                if (isCards) {
+                    const amount = Math.floor(Math.random() * (c.cardMax - c.cardMin + 1)) + c.cardMin;
+                    userData.cards += amount;
+                    rewardText = `+${amount} карт`;
+                } else {
+                    const amount = Math.floor(Math.random() * (c.rubMax - c.rubMin + 1)) + c.rubMin;
+                    userData.rubles += amount;
+                    rewardText = `+${amount} рублей`;
+                }
+            }
+
+            await updateDoc(doc(db, 'users', currentUser.uid), {
+                cards: userData.cards,
+                rubles: userData.rubles
+            });
+
+            updateUI();
+            alert(`Вы открыли кейс «${c.name}» и получили: ${rewardText}`);
+        });
+    });
+}
+
+document.getElementById('dailyBtn').addEventListener('click', async () => {
+    if (!currentUser) {
+        alert('Войдите в аккаунт, чтобы забрать награду!');
+        return;
+    }
+
+    const now = Date.now();
+    const last = userData.lastDailyReward || 0;
+    if (now - last < 24 * 60 * 60 * 1000) {
+        alert('Награда уже получена! Приходите через 24 часа.');
+        return;
+    }
+
+    // Рандом: либо 5 рублей, либо 1 карта
+    const isCard = Math.random() < 0.3; // 30% на карту
+    if (isCard) {
+        userData.cards += 1;
+        await updateDoc(doc(db, 'users', currentUser.uid), {
+            cards: userData.cards,
+            lastDailyReward: now
+        });
+        alert('Ежедневная награда: +1 карта!');
+    } else {
+        userData.rubles += 5;
+        await updateDoc(doc(db, 'users', currentUser.uid), {
+            rubles: userData.rubles,
+            lastDailyReward: now
+        });
+        alert('Ежедневная награда: +5 рублей!');
+    }
+
+    userData.lastDailyReward = now;
+    updateUI();
+});
+
 document.getElementById('applyPromo').addEventListener('click', async () => {
     if (!currentUser) {
         alert('Войдите в аккаунт, чтобы активировать промокод!');
@@ -275,4 +405,19 @@ document.getElementById('applyPromo').addEventListener('click', async () => {
     await updateDoc(promoRef, { used: true });
     updateUI();
     alert(`Промокод активирован! +${promo.rewardCards} карт, +${promo.rewardRubles} руб.`);
+});
+
+// Переключение вкладок
+document.getElementById('tabShop').addEventListener('click', () => {
+    document.getElementById('shop').classList.add('active');
+    document.getElementById('cases').classList.remove('active');
+    document.getElementById('tabShop').classList.add('active');
+    document.getElementById('tabCases').classList.remove('active');
+});
+
+document.getElementById('tabCases').addEventListener('click', () => {
+    document.getElementById('cases').classList.add('active');
+    document.getElementById('shop').classList.remove('active');
+    document.getElementById('tabCases').classList.add('active');
+    document.getElementById('tabShop').classList.remove('active');
 });
