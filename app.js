@@ -34,6 +34,7 @@ const CASES = [
 
 let currentUser = null;
 let userData = { cards: 0, rubles: 0, owned: [], freeUntil: 0, isPremium: false, usedPromos: [], lastDailyReward: 0, dailyStreak: 0 };
+let isLoaded = false;
 
 renderVersions();
 renderCases();
@@ -41,8 +42,10 @@ renderCases();
 onAuthStateChanged(auth, (user) => {
     currentUser = user;
     if (user) {
+        isLoaded = false;
         loadUserData(user.uid);
     } else {
+        isLoaded = false;
         document.getElementById('auth-area').innerHTML = '<a href="login.html">Войти</a> | <a href="admin.html">Админ-панель</a>';
         document.getElementById('cards').textContent = '0';
         document.getElementById('rubles').textContent = '0';
@@ -61,6 +64,7 @@ async function loadUserData(uid) {
     } else {
         await setDoc(ref, { cards: 0, rubles: 0, owned: [], email: currentUser.email, isPremium: false, usedPromos: [], lastDailyReward: 0, dailyStreak: 0 });
     }
+    isLoaded = true;
     updateUI();
 }
 
@@ -77,6 +81,9 @@ function updateUI() {
         premiumEl.textContent = userData.isPremium ? '⭐ PREMIUM' : '';
     }
 
+    const dailyBtn = document.getElementById('dailyBtn');
+    if (dailyBtn) dailyBtn.disabled = !isLoaded;
+
     renderVersions();
     renderCases();
     updateDailyButton();
@@ -86,6 +93,12 @@ function updateDailyButton() {
     const btn = document.getElementById('dailyBtn');
     const timer = document.getElementById('dailyTimer');
     if (!btn || !timer) return;
+
+    if (!isLoaded) {
+        btn.disabled = true;
+        timer.textContent = 'Загрузка...';
+        return;
+    }
 
     const now = Date.now();
     const last = userData.lastDailyReward || 0;
@@ -159,10 +172,12 @@ async function renderVersions() {
 
     document.querySelectorAll('.buy-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
-            if (!currentUser) {
-                alert('Войдите в аккаунт, чтобы купить!');
+            if (!currentUser || !isLoaded) {
+                alert('Подождите, данные ещё загружаются...');
                 return;
             }
+            if (btn.disabled) return;
+            btn.disabled = true;
 
             const id = btn.dataset.id;
             const priceCards = parseInt(btn.dataset.priceCards) || 0;
@@ -173,6 +188,7 @@ async function renderVersions() {
                 await updateDoc(doc(db, 'users', currentUser.uid), { owned: userData.owned });
                 updateUI();
                 alert('Покупка бесплатна по промокоду!');
+                btn.disabled = false;
                 return;
             }
 
@@ -181,6 +197,7 @@ async function renderVersions() {
                 await updateDoc(doc(db, 'users', currentUser.uid), { owned: userData.owned });
                 updateUI();
                 alert('Версия бесплатна и добавлена в покупки!');
+                btn.disabled = false;
                 return;
             }
 
@@ -189,6 +206,7 @@ async function renderVersions() {
 
             if (!canCards && !canRub) {
                 alert('Недостаточно ни карт, ни рублей');
+                btn.disabled = false;
                 return;
             }
 
@@ -207,6 +225,7 @@ async function renderVersions() {
                 });
                 updateUI();
                 alert('Покупка успешна!');
+                btn.disabled = false;
                 return;
             }
 
@@ -223,6 +242,7 @@ async function renderVersions() {
                 updateUI();
                 alert('Покупка за рубли успешна!');
             }
+            btn.disabled = false;
         });
     });
 
@@ -256,17 +276,20 @@ function renderCases() {
 
     document.querySelectorAll('.open-case-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
-            if (!currentUser) {
-                alert('Войдите в аккаунт, чтобы открыть кейс!');
+            if (!currentUser || !isLoaded) {
+                alert('Подождите, данные ещё загружаются...');
                 return;
             }
+            if (btn.disabled) return;
+            btn.disabled = true;
 
             const caseId = btn.dataset.caseId;
             const c = CASES.find(x => x.id === caseId);
-            if (!c) return;
+            if (!c) { btn.disabled = false; return; }
 
             if (userData.rubles < c.price) {
                 alert('Недостаточно рублей!');
+                btn.disabled = false;
                 return;
             }
 
@@ -297,15 +320,20 @@ function renderCases() {
 
             updateUI();
             alert(`Вы открыли кейс «${c.name}» и получили: ${rewardText}`);
+            btn.disabled = false;
         });
     });
 }
 
 document.getElementById('dailyBtn').addEventListener('click', async () => {
-    if (!currentUser) {
-        alert('Войдите в аккаунт, чтобы забрать награду!');
+    if (!currentUser || !isLoaded) {
+        alert('Подождите, данные ещё загружаются...');
         return;
     }
+
+    const btn = document.getElementById('dailyBtn');
+    if (btn.disabled) return;
+    btn.disabled = true;
 
     const now = Date.now();
     const last = userData.lastDailyReward || 0;
@@ -313,6 +341,7 @@ document.getElementById('dailyBtn').addEventListener('click', async () => {
 
     if (now - last < cooldown) {
         alert('Награда уже получена! Приходите через 24 часа.');
+        btn.disabled = false;
         return;
     }
 
@@ -340,11 +369,16 @@ document.getElementById('dailyBtn').addEventListener('click', async () => {
 
     alert(`Ежедневная награда: ${rewardText}`);
     updateUI();
+    btn.disabled = false;
 });
 
 document.getElementById('applyPromo').addEventListener('click', async () => {
     if (!currentUser) {
         alert('Войдите в аккаунт, чтобы активировать промокод!');
+        return;
+    }
+    if (!isLoaded) {
+        alert('Подождите, данные ещё загружаются...');
         return;
     }
 
