@@ -11,25 +11,25 @@ body {
 }
 
 /* Снег */
-body::before {
-    content: "❄ ❄ ❄ ❄ ❄ ❄ ❄ ❄ ❄ ❄ ❄ ❄ ❄ ❄ ❄ ❄ ❄ ❄ ❄ ❄";
+.snow-container {
     position: fixed;
-    top: -100px;
+    top: 0;
     left: 0;
     width: 100%;
     height: 100%;
     pointer-events: none;
-    color: rgba(136, 204, 255, 0.15);
-    font-size: 24px;
-    line-height: 2;
-    white-space: pre-wrap;
-    animation: snow 12s linear infinite;
     z-index: 0;
+    overflow: hidden;
 }
-
-@keyframes snow {
-    0% { transform: translateY(-100vh); }
-    100% { transform: translateY(100vh); }
+.snowflake {
+    position: absolute;
+    top: -50px;
+    color: rgba(136, 204, 255, 0.6);
+    animation: fall linear infinite;
+}
+@keyframes fall {
+    0% { transform: translateY(-100px) rotate(0deg); }
+    100% { transform: translateY(100vh) rotate(360deg); }
 }
 
 h1 {
@@ -39,7 +39,6 @@ h1 {
     text-shadow: 0 0 10px #ff4444, 0 0 20px #ff0000;
     animation: glow 2s ease-in-out infinite alternate;
 }
-
 @keyframes glow {
     from { text-shadow: 0 0 10px #ff4444; }
     to { text-shadow: 0 0 30px #ff0000, 0 0 50px #ff4444; }
@@ -64,7 +63,6 @@ h2 { font-size: 26px; margin: 20px 0; color: #88ccff; }
     position: relative;
     z-index: 1;
 }
-
 .version-card h3 { margin: 0 0 12px; font-size: 22px; }
 
 .buy-btn {
@@ -115,7 +113,6 @@ h2 { font-size: 26px; margin: 20px 0; color: #88ccff; }
 #users .version-card { width: 320px; }
 
 .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
-
 .tab {
     padding: 12px 20px;
     border: none;
@@ -188,3 +185,24 @@ h2 { font-size: 26px; margin: 20px 0; color: #88ccff; }
     margin-top: 5px;
 }
 .add-cards-btn:hover, .add-rubles-btn:hover { background: #3a6a3a; }
+
+.remove-owned-btn {
+    background: #aa2222;
+    color: white;
+    border: none;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    margin-left: 5px;
+}
+.toggle-promo-btn {
+    background: #2a4a6a;
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    margin-top: 5px;
+}
