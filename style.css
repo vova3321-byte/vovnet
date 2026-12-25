@@ -1,108 +1,58 @@
-* { margin: 0; padding: 0; box-sizing: border-box; }
-
+/* Новогодняя тема */
 body {
-    background: #0a0a1a;
-    color: white;
-    font-family: Arial, sans-serif;
-    padding: 30px;
-    font-size: 18px;
+    background: linear-gradient(180deg, #0a0a1a 0%, #1a0a2e 100%);
+    position: relative;
+    overflow-x: hidden;
 }
 
-h1 { color: gold; font-size: 36px; margin-bottom: 20px; }
-h2 { font-size: 26px; margin: 20px 0; }
+body::before {
+    content: "❄";
+    position: fixed;
+    top: -10px;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    color: rgba(136, 204, 255, 0.15);
+    font-size: 24px;
+    white-space: pre;
+    animation: snow 10s linear infinite;
+}
 
-#auth-area { margin-bottom: 20px; font-size: 18px; }
-#auth-area a { color: #88ccff; margin-right: 15px; }
-#balance { font-size: 24px; margin-bottom: 25px; }
+@keyframes snow {
+    0% { transform: translateY(-100vh); }
+    100% { transform: translateY(100vh); }
+}
 
-#versions { display: flex; flex-wrap: wrap; gap: 20px; }
+h1 {
+    color: #ff4444;
+    text-shadow: 0 0 20px #ff0000, 0 0 40px #ff4444;
+    animation: glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+    from { text-shadow: 0 0 10px #ff4444; }
+    to { text-shadow: 0 0 30px #ff0000, 0 0 50px #ff4444; }
+}
 
 .version-card {
-    background: #1a1a2e;
-    border-radius: 16px;
-    padding: 20px;
-    width: 260px;
-    font-size: 18px;
+    border: 1px solid #88ccff;
+    box-shadow: 0 0 15px rgba(136, 204, 255, 0.3);
 }
-.version-card h3 { margin: 0 0 12px; font-size: 22px; }
 
-.buy-btn {
-    background: #2a2a4a;
-    color: white;
-    border: none;
-    padding: 12px 20px;
-    border-radius: 10px;
-    cursor: pointer;
-    font-size: 16px;
-    margin-top: 10px;
+.tab.active {
+    background: #ff4444;
+    color: black;
+    box-shadow: 0 0 15px #ff4444;
 }
-.buy-btn:hover { background: #3a3a6a; }
 
-.download-btn {
-    background: #2a6a4a;
-    color: white;
-    border: none;
-    padding: 12px 20px;
-    border-radius: 10px;
-    cursor: pointer;
-    font-size: 16px;
-    margin-top: 10px;
-}
-.download-btn:hover { background: #3a8a6a; }
-
-#promo { margin-top: 30px; }
-#promo input { padding: 12px; border-radius: 10px; border: none; font-size: 16px; margin-right: 10px; }
-#promo button { padding: 12px 20px; border-radius: 10px; border: none; background: #2a2a4a; color: white; cursor: pointer; font-size: 16px; }
-
-#auth-form { display: flex; flex-direction: column; gap: 15px; max-width: 350px; margin: 0 auto; }
-#auth-form input { padding: 14px; border-radius: 10px; border: none; font-size: 18px; }
-#auth-form button { padding: 14px; border-radius: 10px; border: none; background: #2a2a4a; color: white; cursor: pointer; font-size: 18px; }
-
-.reset-btn {
-    background: #3a2a5a;
-    color: #e9d5ff;
-    border: none;
-    padding: 14px;
-    border-radius: 10px;
-    cursor: pointer;
-    font-size: 18px;
-    transition: background 0.2s;
-}
-.reset-btn:hover { background: #4a3a7a; }
-
-#users { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 20px; }
-#users .version-card { width: 320px; }
-
-.tabs { display: flex; gap: 10px; margin-bottom: 20px; }
-
-.tab {
-    padding: 12px 20px;
-    border: none;
-    border-radius: 10px;
-    background: #2a2a4a;
-    color: white;
-    cursor: pointer;
-    font-size: 16px;
-}
-.tab.active { background: #88ccff; color: black; font-weight: bold; }
-
-.section { display: none; }
-.section.active { display: block; }
-
-#daily {
-    margin-top: 20px;
-    padding: 15px;
-    background: #1a1a2e;
-    border-radius: 12px;
-    display: inline-block;
-}
 #dailyBtn {
-    padding: 12px 20px;
-    border: none;
-    border-radius: 10px;
-    background: #2a6a4a;
-    color: white;
-    cursor: pointer;
-    font-size: 16px;
+    background: #ff4444;
+    color: black;
+    font-weight: bold;
 }
-#dailyBtn:disabled { background: #444; cursor: not-allowed; }
+
+#dailyBtn:disabled {
+    background: #444;
+    color: #888;
+}
