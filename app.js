@@ -16,16 +16,6 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 
-const ONE_CARD_PROMOS = [
-    "VOVNETHOVERADMIN",
-    "VOVNET1742947",
-    "VOVNET826492",
-    "VOVNETADMIN",
-    "VOVNETHUI",
-    "VOVNETOBNOVLENIE",
-    "VOVNETPLAY1243"
-];
-
 const CASES = [
     { id: "bronze", name: "Бронза", price: 20, type: "rubles", min: 10, max: 35 },
     { id: "silver", name: "Серебро", price: 60, type: "mixed", cardMin: 1, cardMax: 2, rubMin: 40, rubMax: 90 },
@@ -197,7 +187,7 @@ async function renderVersions() {
         if (canDownload) {
             buttonHtml = `<button class="download-btn" data-url="${v.fileUrl || ''}">Скачать</button>`;
         } else {
-            buttonHtml = `<button class="buy-btn" data-id="${id}" data-price-cards="${priceCards}" data-price-rub="${priceRub}">Купить</button>`;
+            buttonHtml = `<button class="buy-btn" data-id="${id}" data-price-cards="${priceCards}" data-price-rub="${priceRub}" ${isBanned() ? 'disabled' : ''}>Купить</button>`;
         }
 
         div.innerHTML = `
@@ -210,14 +200,8 @@ async function renderVersions() {
 
     document.querySelectorAll('.buy-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
-            if (!currentUser || !isLoaded) {
-                alert('Подождите, данные ещё загружаются...');
-                return;
-            }
-            if (isBanned()) {
-                alert('Аккаунт забанен. Действие недоступно.');
-                return;
-            }
+            if (!currentUser || !isLoaded) { alert('Подождите...'); return; }
+            if (isBanned()) { alert('Аккаунт забанен.'); return; }
             if (btn.disabled) return;
             btn.disabled = true;
 
@@ -311,21 +295,15 @@ function renderCases() {
         div.innerHTML = `
             <h3>${c.name}</h3>
             <p>Цена: ${c.price} руб</p>
-            <button class="buy-btn open-case-btn" data-case-id="${c.id}">Открыть</button>
+            <button class="buy-btn open-case-btn" data-case-id="${c.id}" ${isBanned() ? 'disabled' : ''}>Открыть</button>
         `;
         container.appendChild(div);
     });
 
     document.querySelectorAll('.open-case-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
-            if (!currentUser || !isLoaded) {
-                alert('Подождите, данные ещё загружаются...');
-                return;
-            }
-            if (isBanned()) {
-                alert('Аккаунт забанен. Действие недоступно.');
-                return;
-            }
+            if (!currentUser || !isLoaded) { alert('Подождите...'); return; }
+            if (isBanned()) { alert('Аккаунт забанен.'); return; }
             if (btn.disabled) return;
             btn.disabled = true;
 
@@ -372,14 +350,8 @@ function renderCases() {
 }
 
 document.getElementById('dailyBtn').addEventListener('click', async () => {
-    if (!currentUser || !isLoaded) {
-        alert('Подождите, данные ещё загружаются...');
-        return;
-    }
-    if (isBanned()) {
-        alert('Аккаунт забанен. Действие недоступно.');
-        return;
-    }
+    if (!currentUser || !isLoaded) { alert('Подождите...'); return; }
+    if (isBanned()) { alert('Аккаунт забанен.'); return; }
 
     const btn = document.getElementById('dailyBtn');
     if (btn.disabled) return;
@@ -439,63 +411,12 @@ document.getElementById('dailyBtn').addEventListener('click', async () => {
 });
 
 document.getElementById('applyPromo').addEventListener('click', async () => {
-    if (!currentUser) {
-        alert('Войдите в аккаунт, чтобы активировать промокод!');
-        return;
-    }
-    if (!isLoaded) {
-        alert('Подождите, данные ещё загружаются...');
-        return;
-    }
-    if (isBanned()) {
-        alert('Аккаунт забанен. Действие недоступно.');
-        return;
-    }
+    if (!currentUser) { alert('Войдите в аккаунт!'); return; }
+    if (!isLoaded) { alert('Подождите...'); return; }
+    if (isBanned()) { alert('Аккаунт забанен'); return; }
 
     const code = document.getElementById('promoInput').value.trim().toUpperCase();
     if (!code) return;
-
-    if (code === 'VOVNETPREMIUM') {
-        if (userData.isPremium) {
-            alert('Премиум уже активен!');
-            return;
-        }
-        userData.isPremium = true;
-        await updateDoc(doc(db, 'users', currentUser.uid), { isPremium: true });
-        updateUI();
-        alert('Премиум активирован! Теперь вам доступны все премиум-релизы.');
-        return;
-    }
-
-    if (code === 'VOVNET1233') {
-        if (userData.freeUntil && Date.now() < userData.freeUntil) {
-            alert('Бесплатный период уже активен!');
-            return;
-        }
-        const freeUntil = Date.now() + 21 * 24 * 60 * 60 * 1000;
-        userData.freeUntil = freeUntil;
-        await updateDoc(doc(db, 'users', currentUser.uid), { freeUntil });
-        updateUI();
-        alert('Промокод активирован! 3 недели бесплатного доступа ко всем версиям!');
-        return;
-    }
-
-    if (ONE_CARD_PROMOS.includes(code)) {
-        if (userData.usedPromos && userData.usedPromos.includes(code)) {
-            alert('Этот промокод уже использован!');
-            return;
-        }
-        userData.cards += 1;
-        if (!userData.usedPromos) userData.usedPromos = [];
-        userData.usedPromos.push(code);
-        await updateDoc(doc(db, 'users', currentUser.uid), {
-            cards: userData.cards,
-            usedPromos: userData.usedPromos
-        });
-        updateUI();
-        alert(`Промокод ${code} активирован! +1 карта.`);
-        return;
-    }
 
     const promoRef = doc(db, 'promocodes', code);
     const snap = await getDoc(promoRef);
@@ -504,16 +425,53 @@ document.getElementById('applyPromo').addEventListener('click', async () => {
         return;
     }
     const promo = snap.data();
-    if (promo.used) {
-        alert('Промокод уже использован');
+    if (!promo.active) {
+        alert('Промокод отключён');
         return;
     }
-    userData.cards += promo.rewardCards || 0;
-    userData.rubles += promo.rewardRubles || 0;
-    await updateDoc(doc(db, 'users', currentUser.uid), { cards: userData.cards, rubles: userData.rubles });
-    await updateDoc(promoRef, { used: true });
-    updateUI();
-    alert(`Промокод активирован! +${promo.rewardCards} карт, +${promo.rewardRubles} руб.`);
+
+    if (promo.type === 'premium') {
+        if (userData.isPremium) { alert('Премиум уже активен!'); return; }
+        userData.isPremium = true;
+        await updateDoc(doc(db, 'users', currentUser.uid), { isPremium: true });
+        updateUI();
+        alert('Премиум активирован!');
+        return;
+    }
+
+    if (promo.type === 'freeUntil') {
+        if (userData.freeUntil && Date.now() < userData.freeUntil) {
+            alert('Бесплатный период уже активен!');
+            return;
+        }
+        const days = promo.days || 21;
+        const freeUntil = Date.now() + days * 24 * 60 * 60 * 1000;
+        userData.freeUntil = freeUntil;
+        await updateDoc(doc(db, 'users', currentUser.uid), { freeUntil });
+        updateUI();
+        alert(`Бесплатный период на ${days} дней активирован!`);
+        return;
+    }
+
+    if (promo.type === 'cards') {
+        if (userData.usedPromos && userData.usedPromos.includes(code)) {
+            alert('Этот промокод уже использован!');
+            return;
+        }
+        const cards = promo.rewardCards || 0;
+        userData.cards += cards;
+        if (!userData.usedPromos) userData.usedPromos = [];
+        userData.usedPromos.push(code);
+        await updateDoc(doc(db, 'users', currentUser.uid), {
+            cards: userData.cards,
+            usedPromos: userData.usedPromos
+        });
+        updateUI();
+        alert(`Промокод активирован! +${cards} карт.`);
+        return;
+    }
+
+    alert('Неизвестный тип промокода');
 });
 
 document.getElementById('tabShop').addEventListener('click', () => {
