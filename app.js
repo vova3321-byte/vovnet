@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 const firebaseConfig = {
@@ -335,41 +335,58 @@ document.getElementById('dailyBtn').addEventListener('click', async () => {
     if (btn.disabled) return;
     btn.disabled = true;
 
-    const now = Date.now();
-    const last = userData.lastDailyReward || 0;
-    const cooldown = 24 * 60 * 60 * 1000;
+    try {
+        const userRef = doc(db, 'users', currentUser.uid);
+        let rewardText = '';
 
-    if (now - last < cooldown) {
-        alert('Награда уже получена! Приходите через 24 часа.');
+        await runTransaction(db, async (transaction) => {
+            const userSnap = await transaction.get(userRef);
+            if (!userSnap.exists()) throw new Error('Пользователь не найден');
+
+            const data = userSnap.data();
+            const now = Date.now();
+            const last = data.lastDailyReward || 0;
+            const cooldown = 24 * 60 * 60 * 1000;
+
+            if (now - last < cooldown) {
+                throw new Error('Награда уже получена! Приходите через 24 часа.');
+            }
+
+            const twoDays = 48 * 60 * 60 * 1000;
+            let streak = data.dailyStreak || 0;
+            if (last > 0 && now - last > twoDays) {
+                streak = 0;
+            }
+            streak += 1;
+
+            let newRubles = (data.rubles || 0) + 5;
+            let newCards = data.cards || 0;
+            rewardText = '+5 рублей';
+
+            if (streak % 10 === 0) {
+                const cards = Math.floor(Math.random() * 3) + 1;
+                newCards += cards;
+                rewardText += ` и +${cards} карт (юбилей 10 дней!)`;
+            }
+
+            transaction.update(userRef, {
+                rubles: newRubles,
+                cards: newCards,
+                lastDailyReward: now,
+                dailyStreak: streak
+            });
+        });
+
+        userData.rubles += 5;
+        userData.lastDailyReward = Date.now();
+        userData.dailyStreak = (userData.dailyStreak || 0) + 1;
+        updateUI();
+        alert(`Ежедневная награда: ${rewardText}`);
+    } catch (e) {
+        alert('Ошибка: ' + e.message);
+    } finally {
         btn.disabled = false;
-        return;
     }
-
-    const twoDays = 48 * 60 * 60 * 1000;
-    if (last > 0 && now - last > twoDays) {
-        userData.dailyStreak = 0;
-    }
-
-    userData.dailyStreak = (userData.dailyStreak || 0) + 1;
-    userData.rubles += 5;
-    let rewardText = '+5 рублей';
-
-    if (userData.dailyStreak % 10 === 0) {
-        const cards = Math.floor(Math.random() * 3) + 1;
-        userData.cards += cards;
-        rewardText += ` и +${cards} карт (юбилей 10 дней!)`;
-    }
-
-    await updateDoc(doc(db, 'users', currentUser.uid), {
-        rubles: userData.rubles,
-        cards: userData.cards,
-        lastDailyReward: now,
-        dailyStreak: userData.dailyStreak
-    });
-
-    alert(`Ежедневная награда: ${rewardText}`);
-    updateUI();
-    btn.disabled = false;
 });
 
 document.getElementById('applyPromo').addEventListener('click', async () => {
