@@ -33,7 +33,7 @@ const CASES = [
 ];
 
 let currentUser = null;
-let userData = { cards: 0, rubles: 0, owned: [], freeUntil: 0, isPremium: false, usedPromos: [], lastDailyReward: 0, dailyStreak: 0 };
+let userData = { cards: 0, rubles: 0, owned: [], freeUntil: 0, isPremium: false, usedPromos: [], lastDailyReward: 0, dailyStreak: 0, banned: false, newYearGift: false };
 let isLoaded = false;
 
 renderVersions();
@@ -61,15 +61,48 @@ async function loadUserData(uid) {
         if (!userData.usedPromos) userData.usedPromos = [];
         if (userData.lastDailyReward === undefined) userData.lastDailyReward = 0;
         if (userData.dailyStreak === undefined) userData.dailyStreak = 0;
+        if (userData.banned === undefined) userData.banned = false;
+        if (userData.newYearGift === undefined) userData.newYearGift = false;
     } else {
-        await setDoc(ref, { cards: 0, rubles: 0, owned: [], email: currentUser.email, isPremium: false, usedPromos: [], lastDailyReward: 0, dailyStreak: 0 });
+        await setDoc(ref, { cards: 0, rubles: 0, owned: [], email: currentUser.email, isPremium: false, usedPromos: [], lastDailyReward: 0, dailyStreak: 0, banned: false, newYearGift: false });
     }
     isLoaded = true;
     updateUI();
+
+    if (userData.banned) {
+        alert('Ваш аккаунт забанен. Обратитесь к администратору.');
+    } else if (!userData.newYearGift) {
+        await claimNewYearGift();
+    }
+}
+
+async function claimNewYearGift() {
+    try {
+        const userRef = doc(db, 'users', currentUser.uid);
+        await runTransaction(db, async (transaction) => {
+            const snap = await transaction.get(userRef);
+            const data = snap.data();
+            if (data.newYearGift) return;
+            transaction.update(userRef, {
+                rubles: (data.rubles || 0) + 10,
+                newYearGift: true
+            });
+        });
+        userData.rubles += 10;
+        userData.newYearGift = true;
+        updateUI();
+        alert('🎄 Новогодний подарок: +10 рублей!');
+    } catch (e) {
+        console.error('Ошибка подарка:', e);
+    }
 }
 
 function isFreeActive() {
     return userData.freeUntil && Date.now() < userData.freeUntil;
+}
+
+function isBanned() {
+    return userData.banned === true;
 }
 
 function updateUI() {
@@ -82,7 +115,7 @@ function updateUI() {
     }
 
     const dailyBtn = document.getElementById('dailyBtn');
-    if (dailyBtn) dailyBtn.disabled = !isLoaded;
+    if (dailyBtn) dailyBtn.disabled = !isLoaded || isBanned();
 
     renderVersions();
     renderCases();
@@ -97,6 +130,11 @@ function updateDailyButton() {
     if (!isLoaded) {
         btn.disabled = true;
         timer.textContent = 'Загрузка...';
+        return;
+    }
+    if (isBanned()) {
+        btn.disabled = true;
+        timer.textContent = 'Аккаунт забанен';
         return;
     }
 
@@ -174,6 +212,10 @@ async function renderVersions() {
         btn.addEventListener('click', async () => {
             if (!currentUser || !isLoaded) {
                 alert('Подождите, данные ещё загружаются...');
+                return;
+            }
+            if (isBanned()) {
+                alert('Аккаунт забанен. Действие недоступно.');
                 return;
             }
             if (btn.disabled) return;
@@ -280,6 +322,10 @@ function renderCases() {
                 alert('Подождите, данные ещё загружаются...');
                 return;
             }
+            if (isBanned()) {
+                alert('Аккаунт забанен. Действие недоступно.');
+                return;
+            }
             if (btn.disabled) return;
             btn.disabled = true;
 
@@ -330,6 +376,10 @@ document.getElementById('dailyBtn').addEventListener('click', async () => {
         alert('Подождите, данные ещё загружаются...');
         return;
     }
+    if (isBanned()) {
+        alert('Аккаунт забанен. Действие недоступно.');
+        return;
+    }
 
     const btn = document.getElementById('dailyBtn');
     if (btn.disabled) return;
@@ -342,8 +392,9 @@ document.getElementById('dailyBtn').addEventListener('click', async () => {
         await runTransaction(db, async (transaction) => {
             const userSnap = await transaction.get(userRef);
             if (!userSnap.exists()) throw new Error('Пользователь не найден');
-
             const data = userSnap.data();
+            if (data.banned) throw new Error('Аккаунт забанен');
+
             const now = Date.now();
             const last = data.lastDailyReward || 0;
             const cooldown = 24 * 60 * 60 * 1000;
@@ -354,9 +405,7 @@ document.getElementById('dailyBtn').addEventListener('click', async () => {
 
             const twoDays = 48 * 60 * 60 * 1000;
             let streak = data.dailyStreak || 0;
-            if (last > 0 && now - last > twoDays) {
-                streak = 0;
-            }
+            if (last > 0 && now - last > twoDays) streak = 0;
             streak += 1;
 
             let newRubles = (data.rubles || 0) + 5;
@@ -396,6 +445,10 @@ document.getElementById('applyPromo').addEventListener('click', async () => {
     }
     if (!isLoaded) {
         alert('Подождите, данные ещё загружаются...');
+        return;
+    }
+    if (isBanned()) {
+        alert('Аккаунт забанен. Действие недоступно.');
         return;
     }
 
